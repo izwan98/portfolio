@@ -18,6 +18,10 @@ Route::get('/', function () {
     ]]);
 })->name('home');
 
+// Fun pack: /now page and the hidden in-browser terminal.
+Route::view('/now', 'now')->name('now');
+Route::view('/terminal', 'terminal')->name('terminal');
+
 Route::get('/me', function () {
     return view('portfolio.index', ['p' => config('portfolio')]);
 })->name('portfolio');

@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* `dark:` classes follow the fun pack's theme toggle (the `dark` class on <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
