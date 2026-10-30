@@ -118,6 +118,8 @@
             if (d.friday) print([['  It was a Friday. Nothing broke. Probably.', 'hot']]);
         },
         capri: function () {
+            // She answers in person if she can (her line is printed by the capri:appear listener below).
+            if (window.Capri && window.Capri.appear({ mode: 'pop', line: 'You rang, choom?' })) return;
             print([['capri> ', 'hot'], ['Yo, choom. I live on this server, but I only talk to Izwan.']]);
             print([['capri> ', 'hot'], ['Nice try poking around, though. Respect.']]);
         },
@@ -205,6 +207,30 @@
     document.getElementById('term').addEventListener('click', function () {
         if (!window.getSelection().toString()) input.focus();
     });
+
+    /* ---------- Capri haunts the terminal ---------- */
+    // She lives here, so she always turns up at least once (read by the cameo script, which loads after this).
+    window.CAPRI_CONFIG = { chance: 1, first: [6000, 15000], every: [40000, 80000], max: 4 };
+    var term = document.getElementById('term');
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function glitch() {
+        if (calm) return;
+        term.classList.remove('capri-term-glitch');
+        void term.offsetWidth; // restart the animation
+        term.classList.add('capri-term-glitch');
+        setTimeout(function () { term.classList.remove('capri-term-glitch'); }, 360);
+    }
+    document.addEventListener('capri:appear', function (e) {
+        glitch();
+        setTimeout(function () {
+            print([['capri> ', 'hot'], [e.detail.line]]);
+            scroll();
+        }, 200);
+    });
+    // Small flickers now and then, even when she doesn't show.
+    (function flickerLater() {
+        setTimeout(function () { if (!document.hidden) glitch(); flickerLater(); }, 25000 + Math.random() * 35000);
+    })();
 
     print([['izwansalim.com terminal', 'sig'], [' (everything here is pretend, nothing runs on the server)', 'dim']]);
     print('Type help to see what you can do.');

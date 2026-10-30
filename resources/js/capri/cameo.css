@@ -1,0 +1,107 @@
+/* Capri's cameo: see cameo.js. Colours come straight from her model. */
+
+.capri-cameo {
+    --capri-pink: #fe0353;
+    --capri-green: #19f267;
+    --capri-blue: #1961c5;
+    --capri-black: #010504;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: clamp(130px, 17vw, 210px);
+    aspect-ratio: 4 / 5;
+    pointer-events: none;
+    visibility: hidden;
+    will-change: transform;
+}
+.capri-cameo.is-on { visibility: visible; }
+
+/* her */
+.capri-cameo__body {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+.capri-cameo__body canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 10px rgb(254 3 83 / 0.35));
+}
+.capri-cameo.is-shown .capri-cameo__body { opacity: 1; }
+.capri-cameo.is-glitch .capri-cameo__body { animation: capri-glitch 340ms steps(1) both; }
+
+@keyframes capri-glitch {
+    0%   { opacity: 1; clip-path: inset(0 0 70% 0); transform: translateX(-8px); filter: drop-shadow(4px 0 var(--capri-pink)) drop-shadow(-4px 0 var(--capri-green)); }
+    15%  { clip-path: inset(40% 0 30% 0); transform: translateX(6px); }
+    30%  { opacity: 0; }
+    45%  { opacity: 1; clip-path: inset(65% 0 0 0); transform: translateX(-4px); }
+    60%  { clip-path: inset(10% 0 45% 0); transform: translateX(3px); filter: drop-shadow(-3px 0 var(--capri-pink)) drop-shadow(3px 0 var(--capri-blue)); }
+    75%  { clip-path: none; transform: translateX(-1px); filter: none; }
+    100% { opacity: 1; clip-path: none; transform: none; filter: none; }
+}
+
+/* the glowing green display she materialises in */
+.capri-cameo__hud {
+    position: absolute;
+    inset: -6px;
+    border: 1.5px solid var(--capri-green);
+    box-shadow: 0 0 14px rgb(25 242 103 / 0.55), inset 0 0 14px rgb(25 242 103 / 0.25);
+    background: repeating-linear-gradient(0deg, rgb(25 242 103 / 0.09) 0 1px, transparent 1px 4px);
+    opacity: 0;
+    transform: scale(1, 0.02);
+    transition: transform 0.2s steps(4), opacity 0.12s;
+}
+.capri-cameo.is-hud .capri-cameo__hud { opacity: 1; transform: none; }
+.capri-cameo__hud span {
+    position: absolute;
+    bottom: 100%;
+    left: -1.5px;
+    padding: 3px 6px;
+    font: 700 10px/1 'JetBrains Mono', ui-monospace, monospace;
+    letter-spacing: 0.08em;
+    color: var(--capri-black);
+    background: var(--capri-green);
+}
+
+/* what she says */
+.capri-cameo__say {
+    position: absolute;
+    bottom: calc(100% + 1.8em);
+    left: 0;
+    width: max-content;
+    max-width: min(60vw, 240px);
+    margin: 0;
+    padding: 6px 10px;
+    font: 700 12px/1.35 'JetBrains Mono', ui-monospace, monospace;
+    color: var(--capri-green);
+    background: var(--capri-black);
+    border: 1px solid var(--capri-pink);
+    box-shadow: 3px 3px 0 var(--capri-pink);
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+.capri-cameo.is-right .capri-cameo__say { left: auto; right: 0; }
+.capri-cameo.is-saying .capri-cameo__say { opacity: 1; }
+.capri-cameo__say::before { content: 'capri> '; color: var(--capri-pink); }
+
+/* the terminal glitches when she shows up there */
+.capri-term-glitch { animation: capri-term-glitch 340ms steps(1) both; }
+
+@keyframes capri-term-glitch {
+    0%   { transform: none; text-shadow: 2px 0 var(--capri-pink, #fe0353), -2px 0 #19f267; }
+    20%  { transform: translate(-4px, 1px) skewX(-2deg); clip-path: inset(10% 0 55% 0); }
+    40%  { transform: translate(3px, -1px); clip-path: inset(45% 0 20% 0); text-shadow: -3px 0 #fe0353, 3px 0 #1961c5; }
+    60%  { transform: translate(-2px, 0); clip-path: none; filter: hue-rotate(40deg); }
+    80%  { transform: translate(1px, 0); text-shadow: 1px 0 #19f267; filter: none; }
+    100% { transform: none; text-shadow: none; clip-path: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .capri-cameo.is-glitch .capri-cameo__body,
+    .capri-term-glitch { animation: none; }
+    .capri-cameo__hud { transition: opacity 0.12s; transform: none; }
+}

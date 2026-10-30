@@ -17,6 +17,7 @@ export default defineConfig({
                 'resources/js/api-detective/main.js',
                 'resources/css/mlbb-draft.css',
                 'resources/js/mlbb-draft/main.js',
+                'resources/js/capri/cameo.js',
             ],
             refresh: true,
             fonts: [
@@ -27,6 +28,10 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    build: {
+        // three.js (lazy-loaded the first time Capri shows up) is ~550 kB on its own.
+        chunkSizeWarningLimit: 800,
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],
