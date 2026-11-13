@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0F4A42">
+    <meta name="theme-color" content="#1F5E4A">
     <meta name="description" content="Kod Rahsia: two teams, one clue, a board of Malaysian words. Make a room, share the link and play with friends.">
     <title>Kod Rahsia{{ $code ? ' · '.$code : '' }}</title>
     <script>
@@ -17,7 +17,7 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bowlby+One&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Bungee&display=swap" rel="stylesheet">
     @vite(['resources/css/kod-rahsia.css', 'resources/js/kod-rahsia/main.js'])
 </head>
 <body>
@@ -32,7 +32,7 @@
     <div class="help">
         <h2 id="helpTitle"></h2>
         <ol id="helpList"></ol>
-        <button class="btn" id="helpClose" type="button"></button>
+        <button class="btn" id="helpClose" type="button" style="justify-self:start"></button>
     </div>
 </dialog>
 </body>

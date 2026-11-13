@@ -9,8 +9,11 @@ const HOME = app.dataset.home;
 /* ---------------- copy ---------------- */
 const T = {
     ms: {
-        tagline: 'Dua pasukan, satu petunjuk. Jangan sampai kantoi.',
-        yourName: 'Nama anda', namePh: 'Contoh: Izwan',
+        tagline: 'Dua pasukan, satu petunjuk. Jangan sampai kantoi.', kicker: 'Permainan perisik',
+        clueTk: 'Petunjuk · {team}', newClue: 'Petunjuk baharu', no: 'No. {n}', result: 'Keputusan',
+        mapPill: 'Peta rahsia · Ketua {team}',
+        veilKick: 'Rahsia · Jangan tengok', veilTitle: 'Ketua {team}', veilSay: 'Anda nampak peta rahsia. Pastikan ejen tak nampak skrin anda.', veilBtn: 'Tunjuk peta rahsia',
+        yourName: 'Nama anda', namePh: 'Contoh: Kak Long',
         create: 'Buat bilik', createHint: 'Anda dapat kod dan pautan untuk dikongsi dengan kawan. Tiada had pemain.',
         or: 'atau', joinTitle: 'Masuk bilik kawan', codePh: 'KOD', joinBtn: 'Masuk',
         joining: 'Masuk bilik {code}', inRoom: '{n} orang dalam bilik ini.', noRoom: 'Bilik tidak dijumpai. Mungkin kod salah atau bilik sudah tamat.',
@@ -54,8 +57,11 @@ const T = {
         ],
     },
     en: {
-        tagline: 'Two teams, one clue. Don’t get caught.',
-        yourName: 'Your name', namePh: 'Example: Izwan',
+        tagline: 'Two teams, one clue. Don’t get caught.', kicker: 'A spy game',
+        clueTk: 'Clue · {team}', newClue: 'New clue', no: 'No. {n}', result: 'Result',
+        mapPill: 'Secret map · {team} spymaster',
+        veilKick: 'Secret · No peeking', veilTitle: '{team} spymaster', veilSay: 'You can see the secret map. Make sure no agent can see your screen.', veilBtn: 'Show secret map',
+        yourName: 'Your name', namePh: 'Example: Kak Long',
         create: 'Create room', createHint: 'You get a code and a link to share with friends. No player limit.',
         or: 'or', joinTitle: 'Join a friend’s room', codePh: 'CODE', joinBtn: 'Join',
         joining: 'Join room {code}', inRoom: '{n} people in this room.', noRoom: 'Room not found. The code may be wrong or the room has expired.',
@@ -121,16 +127,17 @@ const ICON = {
     n: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="7.5"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>',
 };
-const TITLE = '<h1 class="title" aria-label="Kod Rahsia">' +
-    '<span class="trow" aria-hidden="true"><i class="tt r" style="--i:0">K</i><i class="tt b" style="--i:1">O</i><i class="tt r" style="--i:2">D</i></span>' +
-    '<span class="trow" aria-hidden="true"><i class="tt b" style="--i:3">R</i><i class="tt r" style="--i:4">A</i><i class="tt b" style="--i:5">H</i><i class="tt x" style="--i:6">S</i><i class="tt r" style="--i:7">I</i><i class="tt b" style="--i:8">A</i></span></h1>';
+function hero() {
+    return '<div class="hero"><p class="kicker"><i aria-hidden="true"></i>' + t('kicker') + '</p>' +
+        '<h1 aria-label="Kod Rahsia">KOD<br><span>RAHSIA</span></h1><p class="tagline">' + t('tagline') + '</p></div>';
+}
 
 /* ---------------- state ---------------- */
 let code = (app.dataset.code || '').toUpperCase() || null;
 let token = code ? load('kr.t.' + code) : null;
 let V = null;              // last view from the server
 let screen = null;         // 'home' | 'join' | 'room'
-let pollTimer = null, polling = false, pickedN = 2, ctrlKey = '', boardKey = '';
+let pollTimer = null, polling = false, pickedN = 2, ctrlKey = '', boardKey = '', unveiled = '';
 
 /* ---------------- network ---------------- */
 async function api(method, path, body) {
@@ -185,9 +192,10 @@ function forget() { store('kr.t.' + code, null); token = null; }
 
 /* ---------------- chrome ---------------- */
 function topBar(withRoom) {
-    return '<header class="top"><a class="logo" href="' + esc(withRoom ? BASE : HOME) + '">Kod <span>Rahsia</span></a><div class="top-actions">' +
-        '<button class="ghost" id="helpBtn" type="button">' + t('help') + '</button>' +
-        '<button class="ghost" id="langBtn" type="button" aria-label="Tukar bahasa / Change language">' + t('langBtn') + '</button>' +
+    return '<header class="top"><div class="brand"><a class="logo" href="' + esc(withRoom ? BASE : HOME) + '">KOD <span>RAHSIA</span></a>' +
+        (withRoom ? '<span class="rolepill" id="rolePill" hidden></span>' : '') + '</div><div class="top-actions">' +
+        '<button class="ghost" id="helpBtn" type="button" aria-label="' + esc(t('help')) + '"><span class="lbl">' + t('help') + '</span><span class="q" aria-hidden="true">?</span></button>' +
+        '<button class="ghost sq" id="langBtn" type="button" aria-label="Tukar bahasa / Change language">' + t('langBtn') + '</button>' +
         (withRoom ? '<button class="ghost" id="leaveBtn" type="button">' + t('leave') + '</button>' : '') +
         '</div></header>';
 }
@@ -226,10 +234,10 @@ function offline(on) {
 /* ---------------- home + join ---------------- */
 function showHome() {
     screen = 'home';
-    app.innerHTML = topBar(false) + '<section class="home">' + TITLE + '<p class="tagline">' + t('tagline') + '</p>' +
+    app.innerHTML = topBar(false) + '<section class="home">' + hero() +
         '<div class="card stack"><label for="nameIn"><h2>' + t('yourName') + '</h2></label>' +
         '<input class="field" id="nameIn" maxlength="24" autocomplete="nickname" placeholder="' + esc(t('namePh')) + '">' +
-        '<button class="btn" id="createBtn" type="button">' + t('create') + '</button>' +
+        '<button class="btn big" id="createBtn" type="button">' + t('create') + '</button>' +
         '<p class="hint" style="margin:0">' + t('createHint') + '</p><p class="err" id="homeErr" role="alert" hidden></p></div>' +
         '<div class="or">' + t('or') + '</div>' +
         '<div class="card"><h2><label for="codeIn">' + t('joinTitle') + '</label></h2><div class="inrow">' +
@@ -261,12 +269,13 @@ async function createRoom() {
 
 async function showJoin() {
     screen = 'join';
+    veil(false);
     clearTimeout(pollTimer);
-    app.innerHTML = topBar(false) + '<section class="home">' + TITLE +
+    app.innerHTML = topBar(false) + '<section class="home">' + hero() +
         '<div class="card stack"><h2>' + t('joining', { code: esc(code) }) + '</h2><p class="hint" id="joinInfo" style="margin:0"></p>' +
         '<label for="nameIn" class="seat-name"><b>' + t('yourName') + '</b></label>' +
         '<input class="field" id="nameIn" maxlength="24" autocomplete="nickname" placeholder="' + esc(t('namePh')) + '">' +
-        '<button class="btn" id="joinBtn" type="button">' + t('joinBtn') + '</button><p class="err" id="joinErr" role="alert" hidden></p></div></section>';
+        '<button class="btn big" id="joinBtn" type="button">' + t('joinBtn') + '</button><p class="err" id="joinErr" role="alert" hidden></p></div></section>';
     wireTop();
     $('nameIn').value = load('kr.name') || '';
     $('joinBtn').onclick = joinRoom;
@@ -295,8 +304,8 @@ async function joinRoom() {
 function showMissing() {
     screen = 'missing';
     clearTimeout(pollTimer);
-    app.innerHTML = topBar(false) + '<section class="home">' + TITLE + '<div class="card stack"><p style="margin:0;font-weight:600">' + t('noRoom') + '</p>' +
-        '<a class="btn" href="' + esc(BASE) + '" style="text-align:center;text-decoration:none">' + t('backHome') + '</a></div></section>';
+    app.innerHTML = topBar(false) + '<section class="home">' + hero() + '<div class="card stack"><p style="margin:0;font-weight:600">' + t('noRoom') + '</p>' +
+        '<a class="btn" href="' + esc(BASE) + '">' + t('backHome') + '</a></div></section>';
     wireTop();
 }
 
@@ -312,12 +321,12 @@ function buildRoom() {
     ctrlKey = ''; boardKey = '';
     app.innerHTML = topBar(true) +
         '<div class="roombar"><div><div class="rlabel">' + t('roomCode') + '</div><div class="rcode" id="rcode"></div></div>' +
-        '<div class="grow"><div class="rlabel" id="rround"></div><div id="rscore" style="font-weight:800"></div></div>' +
+        '<div class="grow"><div class="rlabel" id="rround"></div><div class="rscore" id="rscore"></div></div>' +
         '<button class="btn sm alt" id="copyBtn" type="button">' + t('copy') + '</button>' +
         (navigator.share ? '<button class="btn sm" id="shareBtn" type="button">' + t('share') + '</button>' : '') + '</div>' +
         '<section class="lobby" id="lobby" hidden>' +
-        '<div class="card"><h2>' + t('lobbyTitle') + '</h2><p class="hint">' + t('lobbyHint') + '</p><div class="seats" id="seatsL"></div><div class="spect" id="spectL"></div></div>' +
-        '<div class="card"><label class="check"><input type="checkbox" id="ownOn"><span>' + t('ownLabel') + '</span></label>' +
+        '<div class="card"><div class="lobby-head"><h2>' + t('lobbyTitle') + '</h2><p>' + t('lobbyHint') + '</p></div><div class="seats" id="seatsL" style="margin-top:12px"></div><div class="spect" id="spectL"></div></div>' +
+        '<div class="card own"><label class="check"><input type="checkbox" id="ownOn"><span>' + t('ownLabel') + '</span></label>' +
         '<p class="hint" id="ownHostNote" style="margin:6px 0 0" hidden>' + t('ownHostOnly') + '</p>' +
         '<div id="ownBox"><p class="hint" style="margin:8px 0 10px">' + t('ownHint') + '</p>' +
         '<div class="inrow"><input class="field" id="ownIn" maxlength="20" autocomplete="off" spellcheck="false" placeholder="' + esc(t('ownPh')) + '" aria-label="' + esc(t('ownPh')) + '">' +
@@ -325,7 +334,7 @@ function buildRoom() {
         '<ul class="chips" id="ownList"></ul><p class="hint count" id="ownCount"></p></div></div>' +
         '<div class="startrow" id="startRow"></div></section>' +
         '<section class="game" id="game" hidden>' +
-        '<div class="score" id="score"></div><div class="status" id="status" aria-live="polite"></div>' +
+        '<div class="score" id="score"></div><div class="status ticket" id="status" aria-live="polite"></div>' +
         '<div class="board-wrap"><div class="board" id="board"></div></div>' +
         '<div class="controls" id="controls"></div><ol class="log" id="log"></ol>' +
         '<details class="people card" id="people"><summary id="peopleSum"></summary><div class="seats" id="seatsG"></div><div class="spect" id="spectG"></div></details>' +
@@ -369,12 +378,34 @@ function apply(state) {
     $('rcode').textContent = V.code;
     document.title = 'Kod Rahsia · ' + V.code;
     $('rround').textContent = V.round ? t('round', { n: V.round }) : '';
-    $('rscore').innerHTML = V.round ? '<span style="color:var(--red-text)">' + t('r') + ' ' + V.score.r + '</span> · <span style="color:var(--blue-text)">' + t('b') + ' ' + V.score.b + '</span>' : '';
+    $('rscore').innerHTML = V.round ? '<span class="r">' + t('r') + ' ' + V.score.r + '</span> · <span class="b">' + t('b') + ' ' + V.score.b + '</span>' : '';
     const inLobby = V.phase === 'lobby';
     $('lobby').hidden = !inLobby;
     $('game').hidden = inLobby;
     renderSeats(inLobby ? 'seatsL' : 'seatsG', inLobby ? 'spectL' : 'spectG');
     if (inLobby) renderLobby(); else renderGame();
+    const spyInGame = !inLobby && V.phase !== 'over' && V.me.role === 'spy' && V.me.team;
+    $('rolePill').hidden = !spyInGame;
+    if (spyInGame) $('rolePill').textContent = t('mapPill', { team: t(V.me.team) });
+    veil(spyInGame && unveiled !== V.round + ':' + V.me.team);
+}
+
+/** Full-screen cover shown to a spymaster at the start of each round, so the key isn't on show by surprise. */
+function veil(on) {
+    let el = $('veil');
+    document.body.style.overflow = on ? 'hidden' : '';
+    if (!on) { if (el) el.remove(); return; }
+    const c = V.me.team, key = c + lang;
+    if (el && el.dataset.key === key) return;
+    if (!el) { el = document.createElement('div'); el.id = 'veil'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'veilTitle'); document.body.appendChild(el); }
+    el.dataset.key = key;
+    el.className = 'veil ' + c;
+    el.innerHTML = '<div class="eye" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1B1A17" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></div>' +
+        '<div class="txt"><p class="kick">' + t('veilKick') + '</p><h2 id="veilTitle">' + esc(t('veilTitle', { team: t(c) })) + '</h2><p class="say">' + t('veilSay') + '</p></div>' +
+        '<button class="btn big" id="veilBtn" type="button">' + t('veilBtn') + '</button>';
+    $('veilBtn').onclick = () => { unveiled = V.round + ':' + V.me.team; veil(false); };
+    $('veilBtn').focus();
 }
 
 function hostName() { const h = V.players.find((p) => p.id === V.hostId); return h ? h.name : '?'; }
@@ -389,11 +420,11 @@ function renderSeats(seatsId, spectId) {
         const spyActive = spy.some((p) => p.active && p.id !== me.id);
         const amSpy = me.team === c && me.role === 'spy', amAg = me.team === c && me.role === 'ag';
         const botLi = '<li class="bot">' + t('bot') + '</li>';
-        return '<div class="tcard ' + c + '"><h3>' + t(c) + '</h3>' +
+        return '<div class="tcard ' + c + '"><h3>' + t(c) + '</h3><div class="tbody">' +
             '<div class="slot"><div class="slot-name">' + t('spy') + '</div><ul class="names">' + (spy.length ? spy.map(nameLi).join('') : botLi) + '</ul>' +
             (amSpy || spyActive ? '' : '<button class="btn sm alt" type="button" data-seat="' + c + ':spy">' + t('takeSpy') + '</button>') + '</div>' +
             '<div class="slot"><div class="slot-name">' + t('ag') + '</div><ul class="names">' + (ags.length ? ags.map(nameLi).join('') : botLi) + '</ul>' +
-            (amAg ? '' : '<button class="btn sm alt" type="button" data-seat="' + c + ':ag">' + t('takeAg') + '</button>') + '</div></div>';
+            (amAg ? '' : '<button class="btn sm alt" type="button" data-seat="' + c + ':ag">' + t('takeAg') + '</button>') + '</div></div></div>';
     }).join('');
     setHTML($(seatsId), html);
 
@@ -412,8 +443,8 @@ function renderLobby() {
     setHTML($('ownList'), V.me.words.map((w) => '<li>' + esc(w) + '<button type="button" data-w="' + esc(w) + '" aria-label="' + esc(t('ownRemove', { w })) + '">×</button></li>').join(''));
     $('ownCount').textContent = t('ownCount', { n: V.wordsTotal });
     setHTML($('startRow'), V.me.host
-        ? '<button class="btn" type="button" id="startBtn">' + t('start') + '</button>'
-        : '<p class="hint" style="text-align:center;margin:0">' + t('waitHost', { name: esc(hostName()) }) + '</p>');
+        ? '<button class="btn big" type="button" id="startBtn">' + t('start') + '</button>'
+        : '<p class="hint">' + t('waitHost', { name: esc(hostName()) }) + '</p>');
     if ($('startBtn')) $('startBtn').onclick = () => act('start');
 }
 
@@ -438,17 +469,19 @@ function renderScore() {
 
 function renderStatus() {
     const g = V.game, team = t(g.turn);
-    let h;
+    const no = V.phase === 'clue' ? g.log.length + 1 : g.log.length;
+    let h = '<div class="tk-head"><span>' + (V.phase === 'over' ? t('result') : t('clueTk', { team })) + '</span>' +
+        (V.phase === 'over' ? '' : '<span>' + t('no', { n: String(no).padStart(2, '0') }) + '</span>') + '</div>';
     if (V.phase === 'over') {
-        h = '<p class="win ' + g.winner + '">' + t('win', { team: t(g.winner) }) + '</p><p class="msg">' +
+        h += '<p class="win ' + g.winner + '">' + t('win', { team: t(g.winner) }) + '</p><p class="msg">' +
             (g.reason === 'kantoi' ? t('rKantoi', { team: t(g.loser) }) : t('rAll', { team: t(g.winner) })) + '</p>';
     } else if (V.phase === 'clue') {
-        h = '<p class="who ' + g.turn + '">' + (g.actor === 'bot' ? t('clueBot', { team }) : canClue() ? t('clueYou', { team }) : t('clueWait', { team })) + '</p>';
+        h += '<p class="who ' + g.turn + '">' + (g.actor === 'bot' ? t('clueBot', { team }) : canClue() ? t('clueYou', { team }) : t('clueWait', { team })) + '</p>';
     } else {
         const msg = g.revealing ? t('opening')
             : g.actor === 'bot' ? t(g.thinking ? 'agThink' : 'agBot', { team })
             : canGuess() ? t('agHuman', { team, k: g.left }) : t('agWait', { team, k: g.left });
-        h = '<p class="clue"><span class="cw">' + esc(g.clue.word) + '</span><span class="cn">' + g.clue.n + '</span></p><p class="msg">' + msg + '</p>';
+        h += '<p class="clue"><span class="cw">' + esc(g.clue.word) + '</span><span class="cn">' + g.clue.n + '</span></p><p class="msg">' + msg + '</p>';
         if (g.note === 'unsure') h += '<p class="note">' + t('unsure') + '</p>';
         if (g.clue.by === 'bot' && g.clue.word.slice(-1) === '…') h += '<p class="note">' + t('letterNote') + '</p>';
     }
@@ -516,16 +549,16 @@ function renderControls() {
     if (mode === 'over') {
         el.innerHTML = (V.me.host
             ? '<div class="row"><button class="btn" id="againBtn" type="button">' + t('again') + '</button><button class="btn alt" id="lobbyBtn" type="button">' + t('toLobby') + '</button></div>'
-            : '<p class="hint" style="margin:0">' + t('waitAgain', { name: esc(hostName()) }) + '</p>') + legend();
+            : '<p class="over-msg">' + t('waitAgain', { name: esc(hostName()) }) + '</p>') + legend();
         if ($('againBtn')) { $('againBtn').onclick = () => act('start'); $('lobbyBtn').onclick = () => act('lobby'); }
     } else if (mode === 'clue') {
         let nums = '';
         for (let i = 1; i <= 6; i++) nums += '<button type="button" data-n="' + i + '" aria-pressed="' + (i === pickedN) + '">' + i + '</button>';
-        el.innerHTML = '<div class="cluefield"><label for="clueIn">' + t('clueLabel') + '</label>' +
+        el.innerHTML = '<div class="cluefield ticket"><div class="tk-head"><span>' + t('newClue') + '</span><span>' + t('no', { n: String(g.log.length + 1).padStart(2, '0') }) + '</span></div><label for="clueIn">' + t('clueLabel') + '</label>' +
             '<input class="field" id="clueIn" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('cluePh')) + '">' +
             '<label id="numLab">' + t('numLabel') + '</label><div class="nums" id="nums" role="group" aria-labelledby="numLab">' + nums + '</div>' +
             '<p class="err" id="clueErr" role="alert" hidden></p>' +
-            '<button class="btn" id="giveBtn" type="button">' + t('give') + '</button></div>' + legend();
+            '<button class="btn big" id="giveBtn" type="button">' + t('give') + '</button></div>' + legend();
         $('nums').onclick = (e) => {
             const b = e.target.closest('button'); if (!b) return;
             pickedN = +b.dataset.n;
