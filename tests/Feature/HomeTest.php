@@ -10,14 +10,14 @@ class HomeTest extends TestCase
     {
         $response = $this->get('/')->assertOk();
 
-        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t'] as $path) {
+        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t', '/kod-rahsia'] as $path) {
             $response->assertSee('href="'.url($path).'"', false);
         }
     }
 
     public function test_every_linked_project_page_loads(): void
     {
-        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t'] as $path) {
+        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t', '/kod-rahsia'] as $path) {
             $this->get($path)->assertOk();
         }
     }

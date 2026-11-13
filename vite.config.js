@@ -18,6 +18,8 @@ export default defineConfig({
                 'resources/css/mlbb-draft.css',
                 'resources/js/mlbb-draft/main.js',
                 'resources/js/capri/cameo.js',
+                'resources/css/kod-rahsia.css',
+                'resources/js/kod-rahsia/main.js',
             ],
             refresh: true,
             fonts: [
