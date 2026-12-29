@@ -1,0 +1,23 @@
+/* House Ledger. Scans only its own views and script. */
+@import 'tailwindcss' source(none);
+
+@source '../views/house-ledger';
+@source '../js/house-ledger';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --color-paper: #f6f4ef;
+    --color-ink: #1f2a2e;
+    --color-paid: #1f7a5a;
+    --color-due: #b45309;
+}
+
+/* Hide the spinner arrows on amount fields so the number stays readable on a phone. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+input[type='number'] {
+    -moz-appearance: textfield;
+}

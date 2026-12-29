@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Kod Rahsia's API authenticates players by a token header, not the session.
         $middleware->validateCsrfTokens(except: ['kod-rahsia/api/*']);
+
+        // House Ledger is the only part of the app with a login.
+        $middleware->redirectTo(
+            guests: fn () => route('house-ledger.login'),
+            users: fn () => route('house-ledger.month.show'),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\HouseLedger\User as LedgerUser;
 use App\Models\User;
 
 return [
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // House Ledger (/house-ledger) has its own accounts.
+        'ledger' => [
+            'driver' => 'session',
+            'provider' => 'ledger_users',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'ledger_users' => [
+            'driver' => 'eloquent',
+            'model' => LedgerUser::class,
         ],
 
         // 'users' => [

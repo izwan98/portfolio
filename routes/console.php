@@ -14,3 +14,9 @@ Schedule::command('mlbb:refresh')
     ->timezone('Asia/Kuala_Lumpur')
     ->withoutOverlapping()
     ->onOneServer();
+
+// House Ledger: create the new month's checklist.
+Schedule::command('ledger:generate-month')
+    ->monthlyOn(1, '00:05')
+    ->timezone('Asia/Kuala_Lumpur')
+    ->onOneServer();

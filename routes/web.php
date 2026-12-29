@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\ApiDetectiveController;
+use App\Http\Controllers\HouseLedger\LoginController as LedgerLogin;
+use App\Http\Controllers\HouseLedger\MonthController as LedgerMonth;
+use App\Http\Controllers\HouseLedger\ReviewController as LedgerReview;
+use App\Http\Controllers\HouseLedger\SettingsController as LedgerSettings;
 use App\Http\Controllers\KodRahsiaController;
 use App\Http\Controllers\MlbbDraftController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +22,8 @@ Route::get('/', function () {
             'description' => 'Hit the tungs on the beat and land every SAHUR to wake the whole kampung before imsak.'],
         ['route' => 'kod-rahsia.index', 'title' => 'Kod Rahsia', 'tag' => 'Party game', 'accent' => '#c4222e',
             'description' => 'Two teams, one clue, a board of Malaysian words. Make a room, share the link and play with friends; bots fill empty seats.'],
+        ['route' => 'house-ledger.index', 'title' => 'House Ledger', 'tag' => 'Private tool', 'accent' => '#1f7a5a',
+            'description' => 'Monthly checklist for a rental house: rent, bills and the loan, with a yearly review. Sign-in only.'],
     ]]);
 })->name('home');
 
@@ -57,4 +63,41 @@ Route::controller(KodRahsiaController::class)->prefix('kod-rahsia')->name('kod-r
     Route::get('/api/rooms/{code}', 'show')->middleware('throttle:kod-rahsia')->where('code', '[A-Za-z]{4,8}')->name('show');
     Route::post('/api/rooms/{code}/action', 'action')->middleware('throttle:kod-rahsia')->where('code', '[A-Za-z]{4,8}')->name('action');
     Route::get('/{code}', 'index')->where('code', '[A-Za-z]{4,8}')->name('room');
+});
+
+// House Ledger: private rent and bills checklist with its own login (the `ledger` guard).
+Route::prefix('house-ledger')->name('house-ledger.')->group(function () {
+    Route::middleware('guest:ledger')->group(function () {
+        Route::get('/login', [LedgerLogin::class, 'show'])->name('login');
+        Route::post('/login', [LedgerLogin::class, 'store'])->middleware('throttle:5,1');
+    });
+
+    Route::middleware('auth:ledger')->group(function () {
+        Route::post('/logout', [LedgerLogin::class, 'destroy'])->name('logout');
+
+        $month = '\d{4}-(0[1-9]|1[0-2])';
+
+        Route::redirect('/', '/house-ledger/month')->name('index');
+        Route::get('/month/{month?}', [LedgerMonth::class, 'show'])->where('month', $month)->name('month.show');
+        Route::post('/month/{month}', [LedgerMonth::class, 'store'])->where('month', $month)->name('month.store');
+        Route::patch('/entries/{entry}', [LedgerMonth::class, 'updateEntry'])->name('entries.update');
+        Route::patch('/loan-payments/{payment}', [LedgerMonth::class, 'updateLoanPayment'])->name('loan-payments.update');
+
+        Route::get('/review/{year?}', [LedgerReview::class, 'show'])->where('year', '20\d{2}')->name('review');
+        Route::get('/review/{year}/export', [LedgerReview::class, 'export'])->where('year', '20\d{2}')->name('review.export');
+
+        Route::controller(LedgerSettings::class)->prefix('settings')->group(function () {
+            Route::get('/', 'show')->name('settings');
+            Route::post('/rooms', 'storeRoom')->name('rooms.store');
+            Route::put('/rooms/{room}', 'updateRoom')->name('rooms.update');
+            Route::delete('/rooms/{room}', 'destroyRoom')->name('rooms.destroy');
+            Route::post('/tenants', 'storeTenant')->name('tenants.store');
+            Route::put('/tenants/{tenant}', 'updateTenant')->name('tenants.update');
+            Route::delete('/tenants/{tenant}', 'destroyTenant')->name('tenants.destroy');
+            Route::post('/bills', 'storeBill')->name('bills.store');
+            Route::put('/bills/{bill}', 'updateBill')->name('bills.update');
+            Route::put('/loan', 'updateLoan')->name('loan.update');
+            Route::put('/reminder', 'updateReminder')->name('reminder.update');
+        });
+    });
 });

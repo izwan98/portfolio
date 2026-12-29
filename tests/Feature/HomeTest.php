@@ -10,7 +10,7 @@ class HomeTest extends TestCase
     {
         $response = $this->get('/')->assertOk();
 
-        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t', '/kod-rahsia'] as $path) {
+        foreach (['/me', '/api-detective', '/mlbb-draft', '/triple-t', '/kod-rahsia', '/house-ledger'] as $path) {
             $response->assertSee('href="'.url($path).'"', false);
         }
     }

@@ -20,6 +20,8 @@ export default defineConfig({
                 'resources/js/capri/cameo.js',
                 'resources/css/kod-rahsia.css',
                 'resources/js/kod-rahsia/main.js',
+                'resources/css/house-ledger.css',
+                'resources/js/house-ledger/main.js',
             ],
             refresh: true,
             fonts: [
